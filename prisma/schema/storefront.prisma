@@ -1,0 +1,171 @@
+model Hero {
+  id        String      @id @default(uuid())
+  store     Store       @relation(fields: [storeId], references: [id])
+  storeId   String      @unique
+  slides    HeroSlide[]
+  createdAt DateTime    @default(now())
+}
+
+model HeroSlide {
+  id         String  @id @default(uuid())
+  title      String?
+  subtitle   String?
+  imageUrl   String
+  buttonText String?
+  buttonLink String?
+  order      Int     @default(0)
+
+  hero   Hero   @relation(fields: [heroId], references: [id])
+  heroId String
+
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id       String  @id @default(uuid())
+  name     String
+  message  String
+  imageUrl String?
+  store    Store   @relation(fields: [storeId], references: [id])
+  storeId  String
+
+  @@unique([storeId, name, message])
+}
+
+model Footer {
+  id                String  @id @default(uuid())
+  description       String?
+  logoUrl           String?
+  copyrightText     String?
+  newsletterText    String?
+  newsletterEnabled Boolean @default(false)
+
+  store   Store  @relation(fields: [storeId], references: [id])
+  storeId String @unique
+
+  socialLinks SocialLink[]
+  linkColumns FooterColumn[]
+
+  createdAt DateTime @default(now())
+}
+
+model SocialLink {
+  id       String @id @default(uuid())
+  platform String // facebook, instagram, twitter
+  url      String
+
+  footer   Footer @relation(fields: [footerId], references: [id])
+  footerId String
+}
+
+model FooterColumn {
+  id    String @id @default(uuid())
+  title String // Example: "Quick Links"
+  order Int    @default(0)
+
+  footer   Footer @relation(fields: [footerId], references: [id])
+  footerId String
+
+  links FooterLink[]
+}
+
+model FooterLink {
+  id    String @id @default(uuid())
+  label String // Example: "About Us"
+  url   String
+  order Int    @default(0)
+
+  column   FooterColumn @relation(fields: [columnId], references: [id])
+  columnId String
+}
+
+// chat
+
+model AnnouncementBar {
+  id              String  @id @default(uuid())
+  message         String
+  backgroundColor String?
+  textColor       String?
+  linkText        String?
+  linkUrl         String?
+  enabled         Boolean @default(true)
+
+  store   Store  @relation(fields: [storeId], references: [id])
+  storeId String @unique
+
+  createdAt DateTime @default(now())
+}
+
+model Navigation {
+  id      String  @id @default(uuid())
+  store   Store   @relation(fields: [storeId], references: [id])
+  storeId String  @unique
+  logoUrl String?
+
+  showCart    Boolean @default(true)
+  showProfile Boolean @default(true)
+  showSearch  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  menus Menu[]
+}
+
+model Menu {
+  id     String  @id @default(uuid())
+  title  String
+  order  Int     @default(0)
+  isMega Boolean @default(false)
+
+  navigationId String
+  navigation   Navigation @relation(fields: [navigationId], references: [id])
+
+  items MenuItem[]
+}
+
+enum MenuItemType {
+  LINK
+  CATEGORY
+  PAGE
+  EXTERNAL
+}
+
+model MenuItem {
+  id    String       @id @default(uuid())
+  label String
+  url   String?
+  type  MenuItemType @default(LINK)
+  order Int          @default(0)
+
+  icon     String?
+  isActive Boolean @default(true)
+
+  menuId String
+  menu   Menu   @relation(fields: [menuId], references: [id])
+}
+
+model TrustBadge {
+  id        String   @id @default(uuid())
+  title     String
+  subtitle  String?
+  iconUrl   String
+  store     Store    @relation(fields: [storeId], references: [id])
+  storeId   String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([storeId, title])
+}
+
+model BrandShowcase {
+  id        String   @id @default(uuid())
+  name      String
+  logoUrl   String
+  website   String?
+  order     Int      @default(0)
+  store     Store    @relation(fields: [storeId], references: [id])
+  storeId   String
+  createdAt DateTime @default(now())
+
+  @@unique([storeId, name])
+}

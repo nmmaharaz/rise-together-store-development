@@ -1,0 +1,49 @@
+model PlatformPaymentMethod {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  storeMethods     StorePaymentMethod[]
+  storeCredentials StoreGatewayCredential[]
+}
+
+model StorePaymentMethod {
+  id              String  @id @default(uuid())
+  storeId         String
+  paymentMethodId String
+  isEnabled       Boolean @default(true)
+  useOwnGateway   Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store         Store                 @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  paymentMethod PlatformPaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, paymentMethodId])
+}
+
+model StoreGatewayCredential {
+  id              String  @id @default(uuid())
+  storeId         String
+  paymentMethodId String
+  credentials     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  store         Store                 @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  paymentMethod PlatformPaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, paymentMethodId])
+}
+
+enum paymentMethod {
+  COD
+  ONLINE
+  SSLCOMMERZ
+  BKASH
+}

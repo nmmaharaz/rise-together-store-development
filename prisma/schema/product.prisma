@@ -1,0 +1,111 @@
+model Product {
+  id               String             @id @default(cuid())
+  name             String
+  slug             String             @unique
+  tags             String[]
+  storeId          String
+  description      String?
+  brand            String?
+  categoryId       String
+  isDeleted        Boolean            @default(false)
+  deletedAt        DateTime?
+  status           ProductStatus      @default(ACTIVE)
+  isFeatured       Boolean            @default(false)
+  totalSales       Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  // cartItems    CartItem[]
+  coupons          Coupon[]
+  orderItems       OrderItem[]
+  category         Category           @relation(fields: [categoryId], references: [id])
+  store            Store              @relation(fields: [storeId], references: [id])
+  productMedia     ProductMedia[]
+  variants         ProductVariant[]
+  FlashSaleProduct FlashSaleProduct[]
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([brand])
+  @@index([createdAt])
+  @@index([categoryId, createdAt])
+  @@index([isDeleted])
+}
+
+model ProductMedia {
+  id        String  @id @default(cuid())
+  url       String
+  isMain    Boolean @default(false)
+  publicId  String?
+  type      String?
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([productId, isMain])
+}
+
+model VariantMedia {
+  id               String         @id @default(cuid())
+  url              String
+  isMain           Boolean        @default(false)
+  publicId         String?
+  type             String?
+  productVariantId String
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+
+  @@index([productVariantId])
+  @@index([productVariantId, isMain])
+}
+
+model ProductVariant {
+  id               String             @id @default(cuid())
+  sku              String             @unique
+  basePrice        Float?
+  price            Float
+  stock            Int?
+  isDefault        Boolean            @default(false)
+  productId        String
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  product          Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attributes       VariantAttribute[]
+  weight           Float?
+  wishlistItems    WishlistItem[]
+  variantMedia     VariantMedia[]
+  FlashSaleProduct FlashSaleProduct[]
+
+  cartItems CartItem[]
+
+  @@index([productId])
+  @@index([price])
+  @@index([price, stock])
+}
+
+model Attribute {
+  id     String           @id @default(cuid())
+  name   String           @unique
+  values AttributeValue[]
+}
+
+model AttributeValue {
+  id                String             @id @default(cuid())
+  value             String
+  attributeId       String
+  attribute         Attribute          @relation(fields: [attributeId], references: [id])
+  variantAttributes VariantAttribute[]
+
+  @@unique([attributeId, value])
+  @@index([attributeId])
+}
+
+model VariantAttribute {
+  id               String         @id @default(cuid())
+  productVariantId String
+  attributeValueId String
+  attributeValue   AttributeValue @relation(fields: [attributeValueId], references: [id])
+  productVariant   ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+
+  @@unique([productVariantId, attributeValueId])
+  @@index([productVariantId])
+  @@index([attributeValueId])
+}

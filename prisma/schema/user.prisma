@@ -1,0 +1,165 @@
+model User {
+  id                      String           @id @default(uuid())
+  email                   String
+  name                    String?
+  password                String
+  roleId                  String
+  isActive                Boolean          @default(true)
+  emailVerified           Boolean          @default(false)
+  emailVerificationCode   String?
+  emailVerificationExpiry DateTime?
+  createdAt               DateTime         @default(now())
+  notificationEnabled     Boolean          @default(true)
+  cart                    Cart?
+  orders                  Order[]
+  payments                Payment[]
+  subscriptions           Subscription[]
+  role                    Role             @relation(fields: [roleId], references: [id])
+  userPermissions         UserPermission[]
+  userProfile             UserProfile?
+  notifications           Notification[]
+  isDeleted               Boolean?         @default(false)
+
+  messages                Message[]                 @relation("UserMessages")
+  conversationParticipant ConversationParticipant[]
+
+  // Employee relation
+  storeId String?
+  store   Store?  @relation("StoreEmployees", fields: [storeId], references: [id])
+
+  // Vendor relation (owns stores)
+  stores Store[] @relation("VendorStores")
+
+  lastActive               DateTime?
+  emailNotificationEnabled Boolean   @default(true)
+
+  passwordResetCode       String?
+  passwordResetCodeExpiry DateTime?
+
+  // relations
+  addresses       Address[]
+  wishlistItems   WishlistItem[]
+  customerStoreId String? // null = platform user, value = store customer
+  customerStore   Store?         @relation("StoreCustomers", fields: [customerStoreId], references: [id])
+
+  @@unique([email, customerStoreId])
+}
+
+model Address {
+  id         String  @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String // e.g. "Home", "Office"
+  fullName   String
+  phone      String
+  street     String
+  city       String
+  state      String
+  country    String  @default("Bangladesh")
+  postalCode String
+  isDefault  Boolean @default(false)
+  orders     Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  timestamp DateTime @default(now())
+
+  // WHO did it
+  userId    String?
+  userEmail String?
+
+  action       String // e.g. "store.created", "order.cancelled"
+  resourceType String // "store", "order"
+  resourceId   String
+
+  // STATE before and after
+  before Json?
+  after  Json?
+
+  ipAddress String?
+  userAgent String?
+
+  @@index([userId])
+  @@index([resourceType, resourceId])
+  @@index([timestamp])
+}
+
+enum RolePermissionType {
+  VENDOR
+  ADMIN
+  CUSTOMER
+}
+
+model Role {
+  id              String             @id @default(uuid())
+  name            String             @unique
+  type            RolePermissionType
+  users           User[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id              String             @id @default(uuid())
+  name            String             @unique
+  type            RolePermissionType
+  userPermissions UserPermission[]
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  allowed      Boolean @default(true)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model UserPermission {
+  userId       String
+  permissionId String
+  allowed      Boolean
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  user         User       @relation(fields: [userId], references: [id])
+
+  @@id([userId, permissionId])
+}
+
+model UserProfile {
+  id                 String    @id @default(uuid())
+  userId             String    @unique
+  firstName          String?
+  lastName           String?
+  phone              String?
+  dateOfBirth        DateTime?
+  avatar             String?
+  avatarPublicId     String?
+  coverPhoto         String?
+  coverPublicId      String?
+  country            String?
+  state              String?
+  city               String?
+  postalCode         String?
+  address            String?
+  tradeLicenseNumber String?
+  taxId              String?
+  website            String?
+  facebook           String?
+  instagram          String?
+  linkedin           String?
+  language           String    @default("en")
+  timezone           String?
+  isVerified         Boolean   @default(false)
+  completedProfile   Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

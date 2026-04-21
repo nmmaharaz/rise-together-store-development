@@ -1,0 +1,33 @@
+model WebCategory {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  stores      Store[]
+}
+
+model Category {
+  id              String  @id @default(cuid())
+  name            String
+  storeId         String?
+  store           Store?  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  slug            String  @unique
+  description     String? @db.Text
+  metaTitle       String?
+  metaDescription String?
+  image           String?
+  publicId        String?
+
+  isActive  Boolean @default(true)
+  isDeleted Boolean @default(false)
+
+  product Product[]
+  coupons Coupon[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}

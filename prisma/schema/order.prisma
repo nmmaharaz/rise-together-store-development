@@ -1,0 +1,105 @@
+model Payment {
+  id             String        @id @default(uuid())
+  userId         String
+  subscriptionId String?
+  orderId        String?
+  amount         Int
+  paymentMethod  String
+  paymentStatus  String
+  transactionId  String        @unique
+  gatewayPayload Json?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  order          Order?        @relation(fields: [orderId], references: [id])
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  RETURNED
+}
+
+enum OrderPaymentMethod {
+  COD
+  ONLINE
+  SSLCOMMERZ
+  BKASH
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Order {
+  id      String  @id @default(uuid())
+  userId  String?
+  storeId String?
+
+  user  User?  @relation(fields: [userId], references: [id])
+  store Store? @relation(fields: [storeId], references: [id])
+
+  productVariantId String?
+  couponCode       String?
+  totalAmount      Float
+  status           OrderStatus        @default(PLACED)
+  paymentMethod    OrderPaymentMethod
+  paymentStatus    PaymentStatus      @default(PENDING)
+
+  deliveryAddress String? @db.Text
+  recipientName   String?
+  recipientPhone  String?
+  recipientEmail  String?
+
+  recipientCityId Int?
+  recipientZoneId Int?
+  recipientAreaId Int?
+
+  shipment       Shipment?
+  items          OrderItem[]
+  payments       Payment[]
+  deliveryCharge Float         @default(0)
+  totalWeight    Float?        @default(0)
+  deliveryZoneId String?
+  deliveryZone   DeliveryZone? @relation(fields: [deliveryZoneId], references: [id])
+
+  addressId String?
+  address   Address? @relation(fields: [addressId], references: [id])
+
+  lastActive DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([storeId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id               String  @id @default(uuid())
+  orderId          String
+  productId        String?
+  productVariantId String?
+  quantity         Int
+  price            Float
+
+  order   Order    @relation(fields: [orderId], references: [id])
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([productVariantId])
+}
+
+//courier

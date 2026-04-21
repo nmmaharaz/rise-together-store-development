@@ -1,0 +1,165 @@
+enum ShipmentStatus {
+  CREATED
+  PICKUP_REQUESTED
+  PICKED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+model Courier {
+  id         String  @id @default(uuid())
+  name       String  @unique // Pathao, RedX
+  code       String  @unique // PATHAO, REDX
+  apiBaseUrl String?
+  isActive   Boolean @default(true)
+
+  shipments          Shipment[]
+  vendorCouriers     VendorCourier[]
+  courierWebhookLogs CourierWebhookLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VendorCourier {
+  id        String @id @default(uuid())
+  storeId   String
+  courierId String
+
+  apiKey        String?
+  apiSecret     String?
+  storeIdPathao String?
+
+  isActive Boolean @default(true)
+
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  courier Courier @relation(fields: [courierId], references: [id])
+
+  courierToken CourierToken?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([storeId, courierId])
+}
+
+// ADD THIS NEW MODEL
+
+model CourierToken {
+  id              String @id @default(uuid())
+  vendorCourierId String @unique
+
+  accessToken  String   @db.Text
+  refreshToken String   @db.Text
+  expiresAt    DateTime
+
+  vendorCourier VendorCourier @relation(fields: [vendorCourierId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([vendorCourierId])
+  @@index([expiresAt])
+}
+
+model Shipment {
+  id        String @id @default(uuid())
+  orderId   String @unique
+  storeId   String
+  courierId String
+
+  trackingCode    String? @unique
+  consignmentId   String? @unique
+  merchantOrderId String? @unique
+
+  status ShipmentStatus @default(CREATED)
+
+  pickupAddress   String
+  deliveryAddress String
+  recipientName   String
+  recipientPhone  String
+
+  recipientCityId Int?
+  recipientZoneId Int?
+  recipientAreaId Int?
+
+  itemWeightKg Float?
+  deliveryType Int?
+  itemType     Int?
+
+  codAmount     Float  @default(0)
+  courierCharge Float?
+  platformFee   Float?
+
+  isLocked Boolean @default(false)
+
+  pickedAt    DateTime?
+  deliveredAt DateTime?
+
+  order         Order                   @relation(fields: [orderId], references: [id])
+  store         Store                   @relation(fields: [storeId], references: [id])
+  courier       Courier                 @relation(fields: [courierId], references: [id])
+  statusHistory ShipmentStatusHistory[]
+  codSettLement CodSettlement?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storeId])
+  @@index([courierId])
+  @@index([status])
+  @@index([consignmentId])
+}
+
+model ShipmentStatusHistory {
+  id         String         @id @default(uuid())
+  shipmentId String
+  status     ShipmentStatus
+  message    String?
+  rawPayload Json?
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([shipmentId])
+  @@index([status])
+}
+
+model CodSettlement {
+  id         String @id @default(uuid())
+  shipmentId String @unique
+
+  codCollected  Float
+  courierCharge Float
+  platformFee   Float
+  vendorPayable Float
+
+  isSettled Boolean   @default(false)
+  settledAt DateTime?
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model CourierWebhookLog {
+  id        String @id @default(uuid())
+  courierId String
+  eventType String
+  payload   Json
+
+  isProcessed Boolean @default(false)
+
+  courier Courier @relation(fields: [courierId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([courierId])
+  @@index([eventType])
+  @@index([isProcessed])
+}

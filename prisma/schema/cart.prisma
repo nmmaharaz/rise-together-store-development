@@ -1,0 +1,34 @@
+model WishlistItem {
+  id         String         @id @default(uuid())
+  userId     String
+  variantId  String
+  createdAt  DateTime       @default(now())
+  lastActive DateTime?
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, variantId])
+  @@index([userId])
+  @@index([variantId])
+}
+
+model Cart {
+  id         String     @id @default(uuid())
+  userId     String     @unique
+  createdAt  DateTime   @default(now())
+  user       User       @relation(fields: [userId], references: [id])
+  lastActive DateTime?
+  items      CartItem[]
+}
+
+model CartItem {
+  id        String @id @default(uuid())
+  cartId    String
+  variantId String
+  quantity  Int    @default(1)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+  cart    Cart           @relation(fields: [cartId], references: [id])
+
+  @@unique([cartId, variantId])
+}

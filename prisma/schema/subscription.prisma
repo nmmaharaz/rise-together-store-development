@@ -1,0 +1,45 @@
+model SubscriptionPlan {
+  id            String                @id @default(uuid())
+  title         String                @unique
+  price         Int
+  description   String?
+  duration      Int
+  originalPrice Int?
+  discountText  String?
+  badge         String?
+  currency      String                @default("BDT")
+  isActive      Boolean               @default(true)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  subscriptions Subscription[]
+  features      SubscriptionFeature[]
+}
+
+model SubscriptionFeature {
+  id                 String           @id @default(uuid())
+  subscriptionPlanId String
+  feature            String
+  createdAt          DateTime         @default(now())
+  subscriptionPlan   SubscriptionPlan @relation(fields: [subscriptionPlanId], references: [id], onDelete: Cascade)
+}
+
+model Subscription {
+  id                 String             @id @default(uuid())
+  userId             String
+  subscriptionPlanId String
+  startDate          DateTime?
+  endDate            DateTime?
+  status             SubscriptionStatus @default(ACTIVE)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  payments           Payment[]
+  plan               SubscriptionPlan   @relation(fields: [subscriptionPlanId], references: [id])
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum SubscriptionStatus {
+  PENDING // payment initiated but not confirmed
+  ACTIVE // payment confirmed, subscription running
+  EXPIRED // endDate passed
+  CANCELLED // user/admin cancelled
+}

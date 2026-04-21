@@ -1,0 +1,18 @@
+model AppSettings {
+  id                   String   @id @default("global")
+  notificationsEnabled Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+enum StoreStatus {
+  PENDING // just registered, waiting review
+  APPROVED // admin approved, store is live
+  SUSPENDED // admin banned/suspended
+  DELETED // soft deleted
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}

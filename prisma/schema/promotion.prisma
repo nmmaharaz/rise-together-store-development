@@ -1,0 +1,68 @@
+model Coupon {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  discountType   String
+  discountValue  Float
+  minOrderAmount Float     @default(0)
+  maxDiscount    Float?
+  startDate      DateTime  @default(now())
+  endDate        DateTime
+  usageLimit     Int?
+  usedCount      Int       @default(0)
+  isActive       Boolean   @default(true)
+  storeId        String
+  categoryId     String?
+  productId      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  category       Category? @relation(fields: [categoryId], references: [id])
+  product        Product?  @relation(fields: [productId], references: [id])
+  store          Store     @relation(fields: [storeId], references: [id])
+
+  @@index([storeId])
+  @@index([categoryId])
+  @@index([productId])
+}
+
+model CouponUsage {
+  id       String   @id @default(cuid())
+  userId   String
+  couponId String
+  usedAt   DateTime @default(now())
+
+  @@unique([userId, couponId])
+}
+
+model FlashSale {
+  id          String   @id @default(uuid())
+  title       String
+  discountTag String? // "Up to 70% Off"
+  startDate   DateTime
+  endDate     DateTime
+  isActive    Boolean  @default(true)
+
+  products FlashSaleProduct[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startDate, endDate, isActive])
+}
+
+model FlashSaleProduct {
+  id          String  @id @default(uuid())
+  flashSaleId String
+  productId   String
+  variantId   String?
+
+  salePrice Float
+  oldPrice  Float
+  stock     Int   @default(0) // মোট কতগুলো প্রোডাক্ট সেলে থাকবে
+  soldCount Int   @default(0) // কতগুলো বিক্রি হয়েছে
+
+  flashSale FlashSale       @relation(fields: [flashSaleId], references: [id], onDelete: Cascade)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@unique([flashSaleId, productId, variantId])
+}

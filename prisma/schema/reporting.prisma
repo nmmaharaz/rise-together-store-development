@@ -1,0 +1,53 @@
+model EmailReportSettings {
+  id        String   @id @default(uuid())
+  storeId   String   @unique
+  enabled   Boolean  @default(true)
+  frequency String   @default("WEEKLY")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@map("email_report_settings")
+}
+
+model EmailReportLog {
+  id        String   @id @default(uuid())
+  storeId   String
+  type      String
+  sentAt    DateTime
+  status    String
+  error     String?
+  createdAt DateTime @default(now())
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, sentAt])
+  @@map("email_report_logs")
+}
+
+model LowStockAlertSettings {
+  id        String   @id @default(uuid())
+  storeId   String   @unique
+  enabled   Boolean  @default(true)
+  threshold Int      @default(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+model LowStockAlertLog {
+  id           String   @id @default(uuid())
+  storeId      String
+  productCount Int
+  sentAt       DateTime
+  status       String
+  error        String?
+  createdAt    DateTime @default(now())
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, sentAt])
+}
+
+//----------------------- Payment Credentials -----------------------//

@@ -1,0 +1,170 @@
+model Store {
+  id                     String                   @id @default(uuid())
+  userId                 String
+  categoryId             String
+  name                   String                   @unique
+  slug                   String                   @unique
+  subdomain              String?                  @unique
+  description            String?
+  logo                   String?
+  publicId               String?
+  email                  String?
+  phone                  String?
+  address                String?
+  businessId             String?
+  country                String?
+  acceptedPaymentMethods paymentMethod[]          @default([])
+  status                 StoreStatus              @default(PENDING)
+  isActive               Boolean                  @default(false)
+  isDeleted              Boolean                  @default(false)
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  coupons                Coupon[]
+  lowStockAlertLog       LowStockAlertLog[]
+  lowStockAlertSettings  LowStockAlertSettings?
+  orders                 Order[]
+  products               Product[]
+  category               WebCategory              @relation(fields: [categoryId], references: [id])
+  domains                StoreDomain[]
+  gatewayCredentials     StoreGatewayCredential[]
+  paymentMethods         StorePaymentMethod[]
+  emailReportLog         EmailReportLog[]
+  vendorCouriers         VendorCourier[]
+  shipments              Shipment[]
+  emailReportSettings    EmailReportSettings?
+  customers              User[]                   @relation("StoreCustomers")
+
+  // Vendor owner
+  user User @relation("VendorStores", fields: [userId], references: [id], onDelete: Cascade)
+
+  socialAccounts  SocialAccount[]
+  // Employees
+  faqs            Faq[]
+  policies        Policy[]
+  employees       User[]                @relation("StoreEmployees")
+  hero            Hero?
+  testimonial     Testimonial[]
+  footer          Footer?
+  announcementBar AnnouncementBar?
+  navigation      Navigation?
+  trustBadges     TrustBadge[]
+  brandShowcases  BrandShowcase[]
+  marketing       MarketingIntegration?
+  categories      Category[]
+
+  @@index([userId])
+  @@index([categoryId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum PolicyType {
+  RETURN
+  PRIVACY
+  TERMS
+  SHIPPING
+}
+
+model Policy {
+  id       String     @id @default(uuid())
+  title    String
+  type     PolicyType
+  content  String // HTML or Markdown
+  isActive Boolean    @default(true)
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storeId])
+}
+
+model Faq {
+  id       String  @id @default(uuid())
+  question String
+  answer   String
+  isActive Boolean @default(true)
+  order    Int     @default(0)
+
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SocialAccount {
+  id           String    @id @default(cuid())
+  storeId      String
+  provider     String
+  providerLink String
+  expiresAt    DateTime?
+  isActive     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model MarketingIntegration {
+  id      String @id @default(cuid())
+  storeId String @unique
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  // Google Integration
+  gtmId            String? // Google Tag Manager ID (e.g., GTM-XXXX)
+  googleConsoleKey String? // Google Search Console Site Verification Key
+
+  // Facebook (Meta) Integration
+  facebookPixel       String? // Meta Pixel ID
+  facebookAppId       String? // Meta App ID
+  facebookAccessToken String? @db.Text // Conversion API (CAPI) Access Token
+  facebookTestCode    String? // For testing Server-side events
+
+  // TikTok Integration
+  tiktokPixel       String? // TikTok Pixel ID
+  tiktokAccessToken String? @db.Text // TikTok Events API Access Token
+  tiktokTestCode    String? // For testing TikTok events
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model StoreDomain {
+  id           String       @id @default(uuid())
+  storeId      String
+  type         DomainType?
+  subdomain    String?      @unique
+  customDomain String?      @unique
+  isVerified   Boolean      @default(false)
+  verifiedAt   DateTime?
+  status       DomainStatus @default(PENDING)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  store        Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+  @@index([subdomain])
+  @@index([customDomain])
+}
+
+enum DomainType {
+  SUBDOMAIN
+  CUSTOM
+}
+
+enum DomainStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  FAILED
+}
+
+model DnsRecord {
+  id    String @id @default(uuid())
+  type  String
+  name  String
+  value String @unique
+}
